@@ -29,6 +29,7 @@ const PAGES: Cmd[] = [
   { label: 'Health', href: '/health', Icon: IconHealth },
   { label: 'Feature flags', href: '/flags', Icon: IconToggle },
   { label: 'Notification policy', href: '/policy', Icon: IconSliders },
+  { label: 'National Rail banner', sub: 'When, how long, for whom, and its words', href: '/rail-banner', Icon: IconSliders },
   { label: 'Station closures', href: '/closures', Icon: IconAlert },
   { label: 'Send notification', href: '/notifications', Icon: IconBell },
   { label: 'Notification history', href: '/history', Icon: IconHistory },

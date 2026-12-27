@@ -203,7 +203,7 @@ export interface UserDetail {
   stationCount: number;
   sessions: DeviceSession[];
   stations: UserStation[];
-  /** v1 `stations` entries left on an account that now uses 2.0 boards. Not counted. */
+  /** The v1 `stations` list on an account that uses 2.0 boards: mostly the 2.0 apps' own copy for v1 phones. Not counted. */
   legacyStations?: UserStation[];
   support?: { count: number; totalMinor: number; lastAtMs: number };
 }
@@ -382,6 +382,7 @@ const PASS_THROUGH: Array<{ re: RegExp; methods: string[] }> = [
   { re: /^users\/[A-Za-z0-9_-]{1,128}\/activity$/, methods: ['GET'] },
   { re: /^flags$/, methods: ['GET', 'PUT'] },
   { re: /^notifications\/policy$/, methods: ['GET', 'PUT'] },
+  { re: /^rail-banner$/, methods: ['GET', 'PUT'] },
   { re: /^station-status(\/report)?$/, methods: ['GET'] },
   { re: /^config\/refresh-push$/, methods: ['POST'] },
 ];

@@ -1031,6 +1031,29 @@ th.col-subs { width: 38%; }
 .switch { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-2); color: var(--muted); cursor: pointer; }
 .switch.on { color: var(--success); border-color: rgba(74,222,128,0.4); background: rgba(74,222,128,0.1); }
 .switch.dirty { outline: 2px solid var(--amber); outline-offset: 1px; }
+/* Before everyone: a share of accounts and chosen accounts, under a flag's row. */
+.flag-some { grid-column: 1 / -1; margin-top: -2px; }
+.flag-some-toggle {
+  display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; padding: 4px 0;
+  color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit;
+}
+.flag-some-toggle:hover { color: var(--text); }
+.flag-some-toggle .muted-2, .flag-some-toggle .flag-some-on { font-weight: 500; }
+.flag-some-on { color: var(--success); }
+.flag-some-body { margin-top: 8px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel-2); }
+.flag-some-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+.flag-some-line:first-child { margin-top: 0; }
+.flag-some-label { font-size: 12px; color: var(--muted-2); min-width: 128px; }
+.flag-some-number { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+.flag-some-number input {
+  width: 64px; background: var(--panel); border: 1.5px solid var(--border); border-radius: 10px; color: var(--text);
+  font-size: 13px; font-family: inherit; padding: 7px 8px; outline: none;
+}
+.flag-some-number input:focus { border-color: var(--amber); }
+.seg button.dirty { outline: 2px solid var(--amber); outline-offset: 2px; }
+.chip.chip-new { border-color: var(--amber); }
+.chip.chip-leaving { text-decoration: line-through; color: var(--muted-2); }
+.chip .chip-undo:hover { background: var(--amber); color: #000; }
 .form-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
 .form-row input[type=text] { flex: 1 1 240px; min-width: 0; }
 .mono { font-family: var(--font-code); font-size: 12px; }
