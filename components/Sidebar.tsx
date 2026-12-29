@@ -55,6 +55,7 @@ const GROUPS: Group[] = [
       { href: '/history', label: 'Notification history', Icon: IconHistory },
       { href: '/flags', label: 'Feature flags', Icon: IconToggle },
       { href: '/policy', label: 'Notification policy', Icon: IconSliders },
+      { href: '/rail-banner', label: 'National Rail banner', Icon: IconSliders },
       { href: '/closures', label: 'Station closures', Icon: IconAlert },
     ],
   },

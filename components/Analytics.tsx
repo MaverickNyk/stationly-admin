@@ -17,6 +17,8 @@ type Overview = {
   segments: { androidOnly: number; iosOnly: number; both: number; webOnly: number; noDevice: number };
   active: Record<'d1' | 'd7' | 'd30', Window>;
   versions: Record<'android' | 'ios' | 'web', Array<{ version: string; active30: number; all: number }>>;
+  /** Devices seen in 30 days on at least the National Rail version floor (backend NATIONALRAIL_MIN_VERSION_*). Older backends leave it out. */
+  railReady?: Record<'android' | 'ios', { minVersion: string; active30: number; ready: number }>;
   signupsByWeek: Array<{ week: string; android: number; ios: number; web: number; unknown: number }>;
   supporters: { ever: number; active: number };
   devices: { total: number; android: number; ios: number; web: number };
@@ -154,6 +156,31 @@ export default function Analytics() {
           </div>
         ))}
       </div>
+
+      {o?.railReady && (
+        <div className="card" style={{ marginTop: 16 }}>
+          <h2>Ready for National Rail</h2>
+          <table className="mini">
+            <thead><tr><th /><th>Version floor</th><th>Ready</th><th>Seen in 30 days</th><th>Share</th></tr></thead>
+            <tbody>
+              {(['android', 'ios'] as const).map((p) => {
+                const r = o.railReady![p];
+                const share = r.active30 > 0 ? Math.round((100 * r.ready) / r.active30) : 0;
+                return (
+                  <tr key={p}>
+                    <td>{PLATFORM_LABEL[p]}</td>
+                    <td className="mono">{r.minVersion}</td>
+                    <td>{num(r.ready)}</td>
+                    <td>{num(r.active30)}</td>
+                    <td><b className={share >= 70 ? 'ok-text' : 'warn-text'}>{r.active30 > 0 ? `${share}%` : 'none seen'}</b></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <p className="note">Devices seen in the last 30 days on a version that can show National Rail. The plan: turn it on for everyone once about 70% are ready. Older devices never see rail stations, so turning it on early is safe, they just miss it.</p>
+        </div>
+      )}
 
       <div className="card" style={{ marginTop: 16 }}>
         <h2>New accounts per week, by first platform</h2>

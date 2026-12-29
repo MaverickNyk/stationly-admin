@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 export type SortDir = 'asc' | 'desc';
 export type Accessor<T> = (item: T) => string | number | null | undefined;
@@ -19,8 +19,16 @@ export function useSort<T>(
   const [key, setKey] = useState(initial?.key ?? '');
   const [dir, setDir] = useState<SortDir>(initial?.dir ?? 'asc');
 
+  // Callers pass the accessors as an inline object, so it is a new object on
+  // every render. Reading it through a ref keeps `sorted` the same array until
+  // the items or the sort really change. Without this, a sorted table handed a
+  // new array to usePaged on every render, which sent it back to page 1, so
+  // Next did nothing once any column was sorted.
+  const accRef = useRef(accessors);
+  accRef.current = accessors;
+
   const sorted = useMemo(() => {
-    const acc = accessors[key];
+    const acc = accRef.current[key];
     if (!acc) return items;
     const sign = dir === 'asc' ? 1 : -1;
     return [...items].sort((a, b) => {
@@ -35,7 +43,7 @@ export function useSort<T>(
       if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * sign;
       return String(va).localeCompare(String(vb)) * sign;
     });
-  }, [items, accessors, key, dir]);
+  }, [items, key, dir]);
 
   function onSort(nextKey: string) {
     if (nextKey === key) setDir((d) => (d === 'asc' ? 'desc' : 'asc'));

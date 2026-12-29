@@ -8,6 +8,7 @@ import { PlatformBadges, Tile, BarList, money } from './ui/Insight';
 import { useUserDetail, platformsOf, lastSeenOf } from './UserDetailModal';
 import { relTime, dateTime, toMs, num } from '@/lib/format';
 import { categoryOf, CATEGORY_LABEL, type Category } from '@/lib/activityText';
+import type { DeviceSession, UserStation } from '@/lib/backend';
 
 /** Everything about one account on one page. */
 export default function UserProfile({ uid }: { uid: string }) {
@@ -114,32 +115,14 @@ export default function UserProfile({ uid }: { uid: string }) {
                   <li key={`${s.id}-${i}`}>
                     <span className="cell-title">{s.name || s.id}</span>
                     {s.line && <span className="pill muted">{s.line}</span>}
-                    {s.mode && <span className="pill muted">{s.mode}</span>}
+                    {/* Rail and DLR boards have the same line and mode id; one tag is enough. */}
+                    {s.mode && s.mode !== s.line && <span className="pill muted">{s.mode}</span>}
                     {s.direction && <span className="cell-sub">{s.direction}</span>}
                   </li>
                 ))}
               </ul>
             ) : <p className="empty">No boards.</p>}
-            {(d.legacyStations?.length ?? 0) > 0 && (
-              <details style={{ marginTop: 14 }}>
-                <summary className="muted" style={{ cursor: 'pointer', fontSize: 13 }}>
-                  Old v1 station list on this account ({d.legacyStations!.length}, not counted)
-                </summary>
-                <p className="note">
-                  The v1 app kept a separate list, one entry per line and direction. This account now uses 2.0 boards, which is
-                  what the phone shows; these were never cleared.
-                </p>
-                <ul className="detail-stations">
-                  {d.legacyStations!.map((s, i) => (
-                    <li key={`l-${s.id}-${i}`}>
-                      <span className="muted">{s.name || s.id}</span>
-                      {s.line && <span className="pill muted">{s.line}</span>}
-                      {s.direction && <span className="cell-sub">{s.direction}</span>}
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
+            <V1List boards={d.stations} legacy={d.legacyStations ?? []} sessions={d.sessions} />
           </div>
 
           <div className="card" style={{ marginTop: 16 }}>
@@ -149,5 +132,57 @@ export default function UserProfile({ uid }: { uid: string }) {
         </>
       )}
     </div>
+  );
+}
+
+/** Android below 2.0 still reads the v1 list. */
+const isV1Android = (s: DeviceSession) =>
+  s.platform === 'android' && !!s.appVersion && !/^([2-9]|\d{2,})\./.test(s.appVersion);
+
+/**
+ * The account's v1 station list, read correctly.
+ *
+ * The 2.0 apps save every board twice: as a board, and flattened into the v1
+ * list (one entry per line and direction) so a phone still on v1 sees the same
+ * boards. So the v1 list normally just repeats the boards and is up to date on
+ * purpose. It only says something new when an entry matches no board: a v1
+ * Android phone changed it, or it is left over from before the upgrade.
+ */
+function V1List({ boards, legacy, sessions }: { boards: UserStation[]; legacy: UserStation[]; sessions: DeviceSession[] }) {
+  if (!legacy.length) return null;
+  const onABoard = (l: UserStation) => boards.some((b) =>
+    (b.name || b.id) === (l.name || l.id)
+    && (!l.line || (b.line || '').split(', ').includes(l.line)));
+  const extra = legacy.filter((l) => !onABoard(l));
+  const v1Phones = sessions.filter(isV1Android);
+
+  if (!extra.length) {
+    return (
+      <p className="note" style={{ marginTop: 14 }}>
+        Copy for older Android phones: {legacy.length} {legacy.length === 1 ? 'entry' : 'entries'} in the v1 list, all matching the boards above.
+      </p>
+    );
+  }
+  return (
+    <details style={{ marginTop: 14 }}>
+      <summary className="muted" style={{ cursor: 'pointer', fontSize: 13 }}>
+        Only in the v1 list ({extra.length} of {legacy.length}, not counted as boards)
+      </summary>
+      <p className="note">
+        {v1Phones.length
+          ? `An Android phone still on v1 (${v1Phones.map((p) => p.appVersion).join(', ')}) reads this list, so these are probably its boards.`
+          : 'No phone on v1 is on this account, so these are probably left over from before the upgrade.'}
+        {' '}The 2.0 apps copy their boards into this list, so the other entries match the boards above.
+      </p>
+      <ul className="detail-stations">
+        {extra.map((s, i) => (
+          <li key={`l-${s.id}-${i}`}>
+            <span className="muted">{s.name || s.id}</span>
+            {s.line && <span className="pill muted">{s.line}</span>}
+            {s.direction && <span className="cell-sub">{s.direction}</span>}
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }

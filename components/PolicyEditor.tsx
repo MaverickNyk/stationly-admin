@@ -6,14 +6,18 @@ import ErrorBanner from './ui/ErrorBanner';
 import { useResource } from '@/lib/useResource';
 import { useConfirmedFetch, StepUpCancelled } from './StepUp';
 
-type Spec = { kind: 'bool' | 'int' | 'enum' | 'string' | string; min?: number; max?: number; values?: string[] };
+type Spec = { kind: 'bool' | 'int' | 'enum' | 'string' | string; min?: number; max?: number; values?: string[]; allowNone?: boolean };
 type Key = { key: string; value: string; source: 'live' | 'env' | 'default'; default?: string; env?: string; spec?: Spec; about?: string };
 
 function specText(s?: Spec): string {
   if (!s) return '';
   if (s.kind === 'bool') return 'on or off';
   if (s.kind === 'enum') return `one of: ${(s.values ?? []).join(', ')}`;
+  if (s.kind === 'enum_or_none') return `one of: ${(s.values ?? []).join(', ')}, or - for none`;
+  if (s.kind === 'split') return `look:share pairs adding up to 100, such as row:50,capsule:50 (looks: ${(s.values ?? []).join(', ')}), or - for none`;
   if (s.kind === 'int') return `whole number${s.min != null ? ` from ${s.min}` : ''}${s.max != null ? ` to ${s.max}` : ''}`;
+  if (s.kind === 'date') return `a London day, YYYY-MM-DD${s.allowNone ? ', or - for none' : ''}`;
+  if (s.kind === 'words') return `words on screen, at most ${s.max} characters, no long dashes`;
   return s.kind;
 }
 
@@ -34,6 +38,14 @@ function ValueInput({ k, value, onChange }: { k: Key; value: string; onChange: (
       </select>
     );
   }
+  if (s?.kind === 'enum_or_none' && s.values?.length) {
+    return (
+      <select className="ctl" value={value} onChange={(e) => onChange(e.target.value)}>
+        {s.values.map((v) => <option key={v} value={v}>{v}</option>)}
+        <option value="-">none (-)</option>
+      </select>
+    );
+  }
   return (
     <input
       type="text"
@@ -48,12 +60,15 @@ function ValueInput({ k, value, onChange }: { k: Key; value: string; onChange: (
 const shown = (k: Key, v: string) => (k.spec?.kind === 'bool' ? (v === 'true' ? 'on' : 'off') : v);
 
 /**
- * The served notification policy (`notify.*`). Edits are validated by the
- * backend, all or nothing, with a reason. Emergency stop: set
- * notify.line.enabled or notify.remote.enabled to false and tell phones now.
+ * A served policy: by default the notification policy (`notify.*`); also the
+ * National Rail banner's (`rail.banner.*`, [endpoint] `rail-banner`). Edits are
+ * validated by the backend, all or nothing, with a reason. Emergency stop for
+ * notifications: set notify.line.enabled or notify.remote.enabled to false and
+ * tell phones now.
  */
-export default function PolicyEditor() {
-  const { data, busy, error, reload } = useResource<{ keys: Key[] }>('/api/admin/x/notifications/policy');
+export default function PolicyEditor({ endpoint = 'notifications/policy', noun = 'notification policy' }: { endpoint?: string; noun?: string } = {}) {
+  const url = `/api/admin/x/${endpoint}`;
+  const { data, busy, error, reload } = useResource<{ keys: Key[] }>(url);
   const [draft, setDraft] = useState<Record<string, string | null>>({});
   const [q, setQ] = useState('');
   const [reason, setReason] = useState('');
@@ -72,7 +87,7 @@ export default function PolicyEditor() {
     setSaving(true);
     setMsg(null);
     try {
-      const r = await confirmFetch<{ ok: boolean; pushed: string | null }>(`Change ${Object.keys(draft).length} notification policy key(s)${push ? ' and tell phones to refetch' : ''}`, '/api/admin/x/notifications/policy', {
+      const r = await confirmFetch<{ ok: boolean; pushed: string | null }>(`Change ${Object.keys(draft).length} ${noun} key(s)${push ? ' and tell phones to refetch' : ''}`, url, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ set: draft, reason: reason.trim(), by: 'admin console', push }),
@@ -153,7 +168,11 @@ export default function PolicyEditor() {
           <button className="btn-send" disabled={!dirty || !reason.trim() || saving} onClick={save}>{saving ? 'Saving…' : 'Save'}</button>
         </div>
         {msg && <p className={msg.ok ? 'ok-text' : 'warn-text'} style={{ fontSize: 13, marginTop: 10 }}>{msg.text}</p>}
-        <p className="note">Emergency stop: set notify.line.enabled or notify.remote.enabled to false and tell phones now. These reach Android only.</p>
+        {endpoint === 'notifications/policy' ? (
+          <p className="note">Emergency stop: set notify.line.enabled or notify.remote.enabled to false and tell phones now. These reach Android only.</p>
+        ) : (
+          <p className="note">To take the banner away from everyone at once, switch off nationalRail.banner on Feature flags and tell phones now.</p>
+        )}
       </div>
     </div>
   );
